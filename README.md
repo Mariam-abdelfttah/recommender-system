@@ -13,32 +13,38 @@ This project simulates how real-world e-commerce platforms generate personalized
 - **Evaluation** — measured using RMSE, MAE, Precision@K, Recall@K, and Coverage.
 
 ## Project Structure
+
+```text
 recommender_system/
-├── data/ # Dataset CSVs (not included, see setup below)
+├── data/                      # Dataset CSVs (not included, see setup below)
 ├── src/
-│ ├── preprocessing.py # Data cleaning and merging
-│ ├── content_based.py # Content-Based Filtering model
-│ ├── collaborative.py # Collaborative Filtering model (SVD)
-│ ├── hybrid.py # Hybrid model + explainability
-│ └── evaluation.py # Evaluation metrics report
+│   ├── preprocessing.py       # Data cleaning and merging
+│   ├── content_based.py       # Content-Based Filtering model
+│   ├── collaborative.py       # Collaborative Filtering model (SVD)
+│   ├── hybrid.py              # Hybrid model + explainability
+│   └── evaluation.py          # Evaluation metrics report
 ├── requirements.txt
 └── README.md
+```
 
 ## Setup
 
 1. Clone the repository:
+
 ```bash
 git clone https://github.com/Mariam-abdelfttah/recommender-system.git
 cd recommender-system
 ```
 
 2. Create and activate a virtual environment:
+
 ```bash
 python -m venv venv
 venv\Scripts\activate      # Windows
 ```
 
 3. Install dependencies:
+
 ```bash
 pip install -r requirements.txt
 ```
