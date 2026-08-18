@@ -8,7 +8,7 @@ from surprise import accuracy
 # STEP 1: Load data and train the model
 # ============================================
 interactions = pd.read_csv('data/interactions_clean.csv')
-interactions_sample = interactions.sample(n=20000, random_state=42)
+interactions_sample = interactions.sample(n=50000, random_state=42)
 
 reader = Reader(rating_scale=(1, 5))
 data = Dataset.load_from_df(interactions_sample[['user_id', 'product_id', 'rating']], reader)
@@ -81,4 +81,4 @@ print(f"MAE:                       {mae:.4f}")
 print(f"Precision@5:               {precision:.4f}")
 print(f"Recall@5:                  {recall:.4f}")
 print(f"Coverage:                  {cov:.4f}  ({cov*100:.1f}% of products)")
-print("=" * 50)
+print("=" * 50) 

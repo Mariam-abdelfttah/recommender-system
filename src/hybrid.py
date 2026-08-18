@@ -11,10 +11,14 @@ from surprise.model_selection import train_test_split as surprise_split
 # ============================================
 interactions = pd.read_csv('data/interactions_clean.csv')
 products = pd.read_csv('data/olist_products_dataset.csv')
+products_named = pd.read_csv('data/products_named.csv')
 
 interactions_sample = interactions.sample(n=20000, random_state=42)
+product_labels = interactions_sample.drop_duplicates(subset=['product_id']).set_index('product_id')['product_label']
+
 products_unique = products.drop_duplicates(subset=['product_id']).copy()
 products_unique['product_category_name'] = products_unique['product_category_name'].fillna('unknown')
+products_unique = products_unique.merge(products_named, on='product_id', how='left')
 
 sample_product_ids = interactions_sample['product_id'].unique()
 products_sample = products_unique[products_unique['product_id'].isin(sample_product_ids)].reset_index(drop=True)
@@ -37,7 +41,6 @@ numeric_similarity = cosine_similarity(numeric_scaled)
 content_similarity = (0.7 * text_similarity) + (0.3 * numeric_similarity)
 
 def get_content_score(product_id_a, product_id_b):
-    """Returns the similarity score between two products from the Content-Based model"""
     if product_id_a not in products_sample['product_id'].values or product_id_b not in products_sample['product_id'].values:
         return 0.0
     idx_a = products_sample[products_sample['product_id'] == product_id_a].index[0]
@@ -55,7 +58,6 @@ cf_model = SVD(n_factors=50, random_state=42)
 cf_model.fit(trainset)
 
 def get_cf_score(user_id, product_id):
-    """Returns the predicted rating from the Collaborative Filtering model, normalized to 0-1"""
     pred = cf_model.predict(user_id, product_id)
     return pred.est / 5.0
 
@@ -63,10 +65,6 @@ def get_cf_score(user_id, product_id):
 # STEP 4: Core hybrid recommendation function
 # ============================================
 def hybrid_recommend(user_id, n=5, content_weight=0.4, cf_weight=0.6):
-    """
-    Combines Content-Based and Collaborative Filtering scores.
-    content_weight + cf_weight should sum to 1.0
-    """
     user_products = interactions_sample[interactions_sample['user_id'] == user_id]['product_id'].tolist()
 
     if len(user_products) == 0:
@@ -97,16 +95,15 @@ def hybrid_recommend(user_id, n=5, content_weight=0.4, cf_weight=0.6):
     return scores_df, last_product
 
 # ============================================
-# STEP 5: Explainability function
+# STEP 5: Explainability function (returns readable label)
 # ============================================
 def explain_recommendation(row, last_product, user_id):
-    """Generates a clear reason for the recommendation based on which model contributed more"""
     product_id = row['product_id']
     content_score = row['content_score']
     cf_score = row['cf_score']
 
-    category = products_sample.loc[products_sample['product_id'] == product_id, 'product_category_name'].values
-    category = category[0] if len(category) > 0 else 'unknown'
+    category = products_sample.loc[products_sample['product_id'] == product_id, 'product_category_name_english'].values
+    category = category[0].replace('_', ' ') if len(category) > 0 else 'unknown'
 
     if content_score > cf_score:
         reason = f"Because it's similar to a product ({category}) you purchased before"
@@ -130,8 +127,9 @@ else:
     recommendations, last_product = result
 
     for _, row in recommendations.iterrows():
+        label = product_labels.get(row['product_id'], row['product_id'])
         reason = explain_recommendation(row, last_product, test_user)
-        print(f"Product: {row['product_id']}")
+        print(f"Product: {label}")
         print(f"  Final Score: {row['final_score']} (Content: {row['content_score']}, CF: {row['cf_score']})")
         print(f"  Reason: {reason}")
         print()

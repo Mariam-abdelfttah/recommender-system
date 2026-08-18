@@ -8,8 +8,11 @@ from sklearn.preprocessing import MinMaxScaler
 # STEP 1: Load data
 # ============================================
 products = pd.read_csv('data/olist_products_dataset.csv')
+products_named = pd.read_csv('data/products_named.csv')  # has product_label
+
 products_unique = products.drop_duplicates(subset=['product_id']).copy()
 products_unique['product_category_name'] = products_unique['product_category_name'].fillna('unknown')
+products_unique = products_unique.merge(products_named, on='product_id', how='left')
 
 # ============================================
 # STEP 2: Sample for faster experimentation
@@ -46,7 +49,7 @@ final_similarity = (0.7 * text_similarity) + (0.3 * numeric_similarity)
 print("Final similarity matrix shape:", final_similarity.shape)
 
 # ============================================
-# STEP 7: Function to get similar products
+# STEP 7: Function to get similar products (returns readable labels)
 # ============================================
 def get_similar_products(product_id, top_n=5):
     if product_id not in products_sample['product_id'].values:
@@ -59,7 +62,7 @@ def get_similar_products(product_id, top_n=5):
     sim_scores = sim_scores[1:top_n+1]
 
     similar_indices = [i[0] for i in sim_scores]
-    similar_products = products_sample.iloc[similar_indices][['product_id', 'product_category_name']].copy()
+    similar_products = products_sample.iloc[similar_indices][['product_label', 'product_category_name_english']].copy()
     similar_products['similarity_score'] = [round(s[1], 3) for s in sim_scores]
 
     return similar_products
@@ -68,9 +71,8 @@ def get_similar_products(product_id, top_n=5):
 # STEP 8: Test
 # ============================================
 test_product_id = products_sample['product_id'].iloc[0]
-test_category = products_sample['product_category_name'].iloc[0]
+test_label = products_sample['product_label'].iloc[0]
 
-print(f"\n=== Testing with Product ID: {test_product_id} ===")
-print(f"Category: {test_category}")
+print(f"\n=== Testing with Product: {test_label} ===")
 print("\nTop 5 similar products:")
 print(get_similar_products(test_product_id, top_n=5))

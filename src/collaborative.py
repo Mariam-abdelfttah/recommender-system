@@ -4,13 +4,16 @@ from surprise.model_selection import train_test_split
 from surprise import accuracy
 
 # ============================================
-# STEP 1: Load interactions data
+# STEP 1: Load interactions data (already has product_label)
 # ============================================
 interactions = pd.read_csv('data/interactions_clean.csv')
 interactions_sample = interactions.sample(n=20000, random_state=42)
 
+# Lookup table: product_id -> product_label (for display only)
+product_labels = interactions_sample.drop_duplicates(subset=['product_id']).set_index('product_id')['product_label']
+
 print("Sample shape:", interactions_sample.shape)
-print(interactions_sample[['user_id', 'product_id', 'rating']].head())
+print(interactions_sample[['user_id', 'product_label', 'rating']].head())
 
 # ============================================
 # STEP 2: Prepare data for the Surprise library
@@ -44,7 +47,7 @@ print(f"\nRMSE: {rmse:.4f}")
 print(f"MAE: {mae:.4f}")
 
 # ============================================
-# STEP 6: Function to recommend products for a user
+# STEP 6: Function to recommend products for a user (returns readable labels)
 # ============================================
 def recommend_products(user_id, n=5):
     all_products = interactions_sample['product_id'].unique()
@@ -68,4 +71,5 @@ print(f"\n=== Recommendations for user: {test_user} ===")
 
 recommendations = recommend_products(test_user, n=5)
 for product_id, predicted_rating in recommendations:
-    print(f"Product: {product_id} | Predicted rating: {predicted_rating:.2f}")
+    label = product_labels.get(product_id, product_id)
+    print(f"Product: {label} | Predicted rating: {predicted_rating:.2f}")
